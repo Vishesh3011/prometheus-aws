@@ -1,0 +1,60 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: sample-app-alerts
+  namespace: monitoring
+  labels:
+    # Same scoping label — Prometheus operator only picks up rules
+    # with this label, matching how it was configured by Helm
+    release: monitoring
+spec:
+  groups:
+    - name: sample-app.rules
+      rules:
+        # Alert 1: High error rate
+        # Fires when more than 1% of requests return 5xx errors
+        # sustained for 5 minutes
+        - alert: HighErrorRate
+          expr: |
+            sum(rate(http_requests_total{status=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total[5m]))
+            > 0.01
+          for: 5m
+          labels:
+            severity: critical
+            app: sample-app
+          annotations:
+            summary: "High error rate on sample-app"
+            description: "Error rate is {{ $value | humanizePercentage }} over the last 5 minutes"
+
+        # Alert 2: High latency
+        # Fires when p99 latency exceeds 500ms for 5 minutes
+        # histogram_quantile calculates percentiles from histogram buckets
+        - alert: HighLatency
+          expr: |
+            histogram_quantile(0.99,
+              sum by (le) (rate(http_request_duration_seconds_bucket[5m]))
+            ) > 0.5
+          for: 5m
+          labels:
+            severity: warning
+            app: sample-app
+          annotations:
+            summary: "High p99 latency on sample-app"
+            description: "p99 latency is {{ $value | humanizeDuration }}"
+
+        # Alert 3: Pod down
+        # Fires immediately when any sample-app pod is not running
+        - alert: SampleAppPodDown
+          expr: |
+            kube_deployment_status_replicas_available{deployment="sample-app"} 
+            < 
+            kube_deployment_spec_replicas{deployment="sample-app"}
+          for: 1m
+          labels:
+            severity: critical
+            app: sample-app
+          annotations:
+            summary: "Sample app has fewer replicas than desired"
+            description: "{{ $value }} replicas available, expected 2"

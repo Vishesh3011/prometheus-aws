@@ -1,0 +1,22 @@
+apiVersion: monitoring.coreos.com/v1 # CRD group installed by Helm
+kind: ServiceMonitor
+metadata:
+  name: sample-app
+  namespace: monitoring # must be in same namespace as Prometheus
+  labels:
+    # This label is required — Prometheus operator looks for ServiceMonitors
+    # with this label. Without it, the operator ignores this resource entirely.
+    release: monitoring
+spec:
+  # Which namespaces to look for the target Service in
+  namespaceSelector:
+    matchNames:
+      - default
+  # Which Services to scrape — matches the label on your Service
+  selector:
+    matchLabels:
+      app: sample-app
+  endpoints:
+    - port: web # scrape the 'metrics' named port (5000)
+      interval: 15s # scrape every 15 seconds
+      path: /metrics # the path to scrape

@@ -1,0 +1,14 @@
+grafana:
+  adminPassword: "devops-portfolio-2026"
+  service:
+    type: NodePort
+    nodePort: 32000
+
+prometheus:
+  prometheusSpec:
+    retention: 24h
+    serviceMonitorSelectorNilUsesHelmValues: false
+
+alertmanager:
+  alertmanagerSpec:
+    retention: 24h
